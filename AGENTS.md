@@ -6,6 +6,8 @@ Use the local CLI (`node scripts/cli.js`) to operate WPS 365 AirPage / 智能文
 
 **Do NOT use for:** local `.docx`/`.xlsx` files, WPS desktop app, Notion, Google Docs, or generic browser automation.
 
+**Native HTML blocks** (previewable/interactive HTML or SVG, not source code blocks): see `references/html-blocks.md`.
+
 ---
 
 ## Task Flow

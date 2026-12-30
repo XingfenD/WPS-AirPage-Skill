@@ -14,6 +14,7 @@ Operate [WPS 365 AirPage](https://365.kdocs.cn) smart documents via a local CLI 
 - Create new documents
 - Query and navigate block structure
 - Insert Markdown or HTML content
+- Embed native previewable HTML blocks (interactive HTML/SVG pages)
 - Update, insert, and delete blocks
 - Manage tables (merge cells, add rows/columns)
 - Upload and embed images

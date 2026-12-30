@@ -14,12 +14,14 @@ description: >
   Use for any operation on a WPS 365 / AirPage / 智能文档 / kdocs online document:
   creating new documents, reading or searching block structure, inserting or editing
   paragraphs and headings, operating tables (merge cells, insert rows), uploading
-  images into a doc, adding or querying comments, or converting Markdown/HTML into
-  blocks. Triggers on natural Chinese requests mentioning kdocs, AirPage, 智能文档,
+  images into a doc, adding or querying comments, converting Markdown/HTML into
+  blocks, or embedding native previewable HTML blocks (interactive HTML/SVG pages).
+  Triggers on natural Chinese requests mentioning kdocs, AirPage, 智能文档,
   or 365.kdocs.cn — e.g. "帮我在那个 kdocs 文档里加一段", "查一下文档的块结构",
   "创建一个新的 AirPage 文档", "把这段 markdown 插进去", "合并表格单元格",
-  "往文档里加评论". Do NOT use for local .docx/.xlsx files, WPS desktop app
-  issues, Notion, Google Docs, or generic browser/script automation.
+  "往文档里加评论", "把这个 HTML 页面塞进文档". Do NOT use for local .docx/.xlsx
+  files, WPS desktop app issues, Notion, Google Docs, or generic browser/script
+  automation.
 ---
 
 # WPS AirPage CLI Skill
@@ -30,7 +32,7 @@ Use the local CLI to operate WPS 365 AirPage documents. Prefer the CLI over hand
 
 **Use this skill when:**
 - User wants to modify, inspect, search, or create a WPS 365 AirPage / 智能文档 / kdocs document.
-- User mentions adding a paragraph, changing a heading, adding comments, uploading an image, querying block structure, finding a block ID, converting Markdown/HTML, or editing a table inside AirPage.
+- User mentions adding a paragraph, changing a heading, adding comments, uploading an image, querying block structure, finding a block ID, converting Markdown/HTML, embedding an interactive HTML/SVG page as a native HTML block, or editing a table inside AirPage.
 - User asks to automate a WPS smart doc and the target is clearly AirPage rather than a local Office file.
 
 **Do NOT use for:** local `.docx` / `.xlsx`, WPS desktop troubleshooting, Notion/Google Docs, or generic browser automation unrelated to AirPage.
@@ -128,14 +130,23 @@ node scripts/cli.js outline <file_id>              # markdown 格式，含 tileI
 node scripts/cli.js outline <file_id> --format json  # 带 level/attrs 结构
 ```
 
+### 写入原生 HTML 块（可预览、可交互的 HTML/SVG）
+
+HTML 代码块（`codeBlock`）只展示源码，不能预览。要嵌入真正可渲染的 HTML 块（`WPSDocument` + `attachmentPreviewView`），按 `references/html-blocks.md` 操作：
+
+1. 上传 `content_type: "text/html"` 附件（对象 key 取 `x-obs-save-key` 或 `newfilename`）。
+2. `insert` 一个 `WPSDocument` 附件卡（`viewType: 4`）。
+3. 用 Playwright 打开编辑器物化该块，再通过协同 WS 发 `setAttrs` 升级为预览态并写入 `width/height`（REST 只认导出态属性）。
+
 ## Critical Gotchas（无需读 reference，直接记住）
 
-这 4 条是 Claude 最容易默认踩错的行为，优先级高于直觉：
+这 5 条是 Claude 最容易默认踩错的行为，优先级高于直觉：
 
 1. **`outline` 对新建文档有索引延迟**：`outline` 可能返回空，即使内容已写入。验证写入结果一律用 `query` 过滤 heading 块，不用 `outline`。
 2. **`update --body` 必须是数组**：即使只更新一个块，也必须用 `'[{...}]'`，单对象会报参数错误（错误码 -152）。
 3. **inline 文本字段是 `content` 不是 `text`**：`{ "content": [...] }`，写成 `{ "text": "..." }` 会静默失败。
 4. **`rangeMarkBegin` / `rangeMarkEnd` 不是真实块**：计算 insert `--index` 时必须跳过这些标记；`update_content` 时如果想保留评论锚点，需要把这些标记一并带回去。
+5. **HTML 代码块 ≠ HTML 块**：`codeBlock (lang: 21)` 不能预览；原生 HTML 块需走 `references/html-blocks.md` 的附件上传 + WS 升级流程。
 
 > 完整坑点列表见 `references/verified-behavior.md`。
 
@@ -168,6 +179,7 @@ node scripts/cli.js outline <file_id> --format json  # 带 level/attrs 结构
 | 搜索文档、理解 file_id | `references/file-search.md` |
 | 构造 insert/update/delete/表格 payload | `references/block-ops.md` |
 | 块类型、inline 结构、字段约束 | `references/data-structure.md` |
+| 写入原生 HTML 块、动态 SVG、交互图示 | `references/html-blocks.md` |
 | 错误码 | `references/error-codes.md` |
 | 实测坑点、兼容写法、已验证覆盖范围 | `references/verified-behavior.md` |
 | CLI 无法覆盖时（低频） | `references/api-reference.md` |
