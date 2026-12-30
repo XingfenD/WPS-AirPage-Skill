@@ -60,9 +60,10 @@ async function uploadAttachment(fileId, filePath, cookie) {
   }
 
   const etag = (storeRes.headers.get('etag') || '').replace(/"/g, '');
-  const key = storeRes.headers.get('x-obs-save-key') || '';
+  // 新版存储服务用 newfilename 返回对象 key，旧版为 x-obs-save-key
+  const key = storeRes.headers.get('x-obs-save-key') || storeRes.headers.get('newfilename') || '';
   if (!etag || !key) {
-    throw new AirpageError('存储服务器未返回 etag 或 x-obs-save-key');
+    throw new AirpageError('存储服务器未返回 etag 或对象 key（x-obs-save-key / newfilename）');
   }
 
   // Step 3: 提交上传完成
